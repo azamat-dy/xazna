@@ -1,0 +1,12 @@
+{
+  "name": "xazna-demo-v4",
+  "version": "4.0.0",
+  "description": "Xazna Demo v4 - Card creation, Card Lookup by PAN, Card & Phone P2P, Real Leaflet Map",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

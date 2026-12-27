@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Xazna Demo v4 — Yangi Yil 2027</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg: #031511;
+      --panel: #0a2a22;
+      --card: #0e3a2f;
+      --soft: rgba(255,255,255,0.06);
+      --gold: #facc15;
+      --gold-soft: rgba(250,204,21,0.16);
+      --green: #10b981;
+      --text: #ecfdf5;
+      --muted: #8fb8ac;
+      --danger: #f87171;
+      --border: rgba(255,255,255,0.11);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 20% 0%, #0d5c48 0%, transparent 45%), #02100d;
+      color: var(--text);
+      display: flex; justify-content: center; align-items: center;
+      padding: 10px;
+    }
+    .app {
+      width: 100%; max-width: 445px; height: 870px; max-height: 96vh;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 30px; overflow: hidden; display: flex; flex-direction: column;
+      box-shadow: 0 30px 70px rgba(0,0,0,0.65); position: relative;
+    }
+    .screen { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+    .screen.active { display: flex; }
+    .splash {
+      justify-content: center; align-items: center; text-align: center;
+      padding: 28px; gap: 18px;
+      background: linear-gradient(165deg, #064e3b 0%, #031914 65%);
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 999px;
+      background: var(--gold-soft); border: 1px solid rgba(250,204,21,0.35);
+      color: var(--gold); font-size: 11px; font-weight: 800;
+    }
+    .logo {
+      width: 84px; height: 84px; border-radius: 26px;
+      background: rgba(250,204,21,0.14); border: 1.5px solid rgba(250,204,21,0.55);
+      display: grid; place-items: center;
+    }
+    .welcome { font-size: 26px; font-weight: 900; letter-spacing: 3px; color: var(--gold); }
+    .btn {
+      width: 100%; padding: 12px 15px; border: none; border-radius: 14px;
+      font-size: 14px; font-weight: 800; cursor: pointer;
+      background: linear-gradient(135deg, #facc15, #eab308); color: #052e16;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-dark {
+      background: var(--soft); color: var(--text); border: 1px solid var(--border);
+      font-weight: 700;
+    }
+    .auth { padding: 24px 20px; justify-content: center; gap: 14px; }
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+    .field label { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .field input, .field select {
+      width: 100%; padding: 11px 13px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      font-size: 14px; outline: none;
+    }
+    .tab-pane { display: none; flex: 1; flex-direction: column; padding: 14px; overflow-y: auto; gap: 11px; }
+    .tab-pane.active { display: flex; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .muted { color: var(--muted); font-size: 12px; }
+
+    /* Cards Carousel */
+    .cards-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+    .bank-card {
+      min-width: 310px; flex: 1;
+      background: linear-gradient(135deg, #059669 0%, #064e3b 65%, #022c22 100%);
+      border-radius: 22px; padding: 18px; border: 1px solid rgba(250,204,21,0.35);
+      cursor: pointer;
+    }
+    .bank-card.selected { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(250,204,21,0.28); }
+    .bal { font-size: 26px; font-weight: 900; margin: 10px 0 4px; }
+    .card-num { font-size: 13px; letter-spacing: 1.8px; color: #d1fae5; }
+
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 18px; padding: 13px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .svc {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+      cursor: pointer; font-size: 11px; font-weight: 700; text-align: center;
+    }
+    .svc:hover { border-color: var(--gold); color: var(--gold); }
+    .ico {
+      width: 34px; height: 34px; border-radius: 11px;
+      background: var(--gold-soft); color: var(--gold); display: grid; place-items: center;
+    }
+
+    #map {
+      width: 100%; height: 210px; border-radius: 16px;
+      border: 1px solid var(--border); overflow: hidden; z-index: 1;
+    }
+    .stepper { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .step {
+      padding: 8px; border-radius: 11px; font-size: 11px; font-weight: 800; text-align: center;
+      background: var(--soft); color: var(--muted); border: 1px solid var(--border);
+    }
+    .step.done { background: rgba(16,185,129,0.2); color: #6ee7b7; border-color: rgba(16,185,129,0.45); }
+    .step.active { background: var(--gold-soft); color: var(--gold); border-color: var(--gold); }
+    .chat-box {
+      background: #051c17; border: 1px solid var(--border); border-radius: 14px;
+      padding: 10px; height: 110px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; font-size: 12px;
+    }
+    .msg { padding: 7px 10px; border-radius: 11px; max-width: 90%; line-height: 1.35; }
+    .msg.client { background: var(--card); align-self: flex-start; }
+    .msg.taxi { background: var(--gold-soft); color: var(--gold); align-self: flex-end; }
+    .msg.sys { background: rgba(16,185,129,0.18); color: #6ee7b7; align-self: center; font-size: 11px; }
+
+    .prov-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+    .prov-btn {
+      padding: 8px 6px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .prov-btn.active { border-color: var(--gold); background: var(--gold-soft); color: var(--gold); }
+    .mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+    .mode-btn {
+      padding: 9px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--soft); color: var(--muted); font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .mode-btn.active { background: var(--gold); color: #052e16; border-color: var(--gold); }
+
+    .lookup-box {
+      padding: 10px 12px; border-radius: 12px; margin-bottom: 10px;
+      border: 1px solid var(--border); background: #06211b; font-size: 12px;
+    }
+    .lookup-box.ok { border-color: rgba(16,185,129,0.55); color: #6ee7b7; }
+    .lookup-box.err { border-color: rgba(248,113,113,0.55); color: var(--danger); }
+
+    .chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+    .chip {
+      padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--soft); color: var(--text); font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .chip.active { border-color: var(--gold); color: var(--gold); background: var(--gold-soft); }
+    .tx {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px; border-radius: 14px; background: var(--panel);
+      border: 1px solid var(--border); margin-bottom: 8px; cursor: pointer;
+    }
+    .tx.in .amt { color: var(--green); }
+    .tx.out .amt { color: var(--danger); }
+    .nav {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      background: #02120e; border-top: 1px solid var(--border); padding: 8px 6px 10px;
+    }
+    .nav button {
+      background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      font-size: 11px; font-weight: 700; padding: 6px; border-radius: 12px; cursor: pointer;
+    }
+    .nav button.active { color: var(--gold); background: rgba(250,204,21,0.08); }
+    .modal-bg {
+      position: absolute; inset: 0; background: rgba(0,0,0,0.72);
+      display: none; justify-content: center; align-items: center; padding: 18px; z-index: 999;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%; background: #07261f; border: 1px solid rgba(250,204,21,0.4);
+      border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 9px;
+    }
+    .toast {
+      position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+      background: var(--gold); color: #052e16; padding: 8px 16px;
+      border-radius: 999px; font-size: 12px; font-weight: 800;
+      display: none; z-index: 1000;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div id="toast" class="toast"></div>
+
+    <!-- SPLASH -->
+    <section id="s-splash" class="screen splash active">
+      <div class="pill">Yangi Yil 2027 • Xazna Demo v4</div>
+      <div class="logo">
+        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="2">
+          <rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/><circle cx="17" cy="14.5" r="1.5" fill="#facc15"/>
+        </svg>
+      </div>
+      <div class="welcome">XUSH KELIBSIZ</div>
+      <p class="muted" style="max-width:300px; line-height:1.45;">
+        Shaxsiy demo karta yaratish, 16 xonali karta raqami bo‘yicha ism-familiyani aniqlash, haqiqiy xarita va 2 qurilmali P2P o‘tkazma.
+      </p>
+      <button class="btn" id="btn-start">Davom etish</button>
+    </section>
+
+    <!-- AUTH -->
+    <section id="s-auth" class="screen auth">
+      <div>
+        <div class="pill" style="margin-bottom:8px;">Demo ro‘yxatdan o‘tish</div>
+        <h2 style="font-size:23px;">Karta ochish</h2>
+        <p class="muted">0 so‘m balans bilan 16 xonali demo kartangiz yaratiladi.</p>
+      </div>
+      <div class="panel">
+        <div class="field">
+          <label>Ism va familiya</label>
+          <input id="inp-name" type="text" value="Azamat Muhammadjonov" />
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label>Telefon raqam (9 ta raqam)</label>
+          <input id="inp-phone" type="tel" value="990832696" />
+        </div>
+      </div>
+      <button class="btn" id="btn-login">Karta ochish va kirish</button>
+      <button class="btn btn-dark" id="btn-back-splash">Orqaga</button>
+    </section>
+
+    <!-- MAIN -->
+    <section id="s-main" class="screen">
+      <!-- 1. ASOSIY -->
+      <div id="t-home" class="tab-pane active">
+        <div class="row">
+          <div>
+            <div class="muted" style="font-size:11px;">Umumiy balans: <b id="u-total-bal" style="color:var(--gold);">0 so‘m</b></div>
+            <div style="font-weight:900; font-size:15px;" id="u-name">Azamat Muhammadjonov</div>
+          </div>
+          <div class="row" style="gap:6px;">
+            <button class="btn" style="width:auto; padding:6px 10px; font-size:11px;" id="btn-open-create-card">+ Karta</button>
+            <button class="btn-dark" style="padding:6px 10px; border-radius:10px; font-size:11px; cursor:pointer;" id="btn-logout">Chiqish</button>
+          </div>
+        </div>
+
+        <div class="cards-row" id="cards-list"></div>
+
+        <div class="panel">
+          <div style="font-weight:800; font-size:13px; margin-bottom:8px;">Xazna menyulari</div>
+          <div class="grid-4">
+            <div class="svc" data-go-tab="work"><div class="ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 17h14M7 9l2-4h6l2 4M3 13l2-4h14l2 4v4H3z"/></svg></div>Ishlash</div>
+            <div class="svc" data-go-tab="transfer"><div class="ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 10l5-5 5 5M12 5v14"/></svg></div>O‘tkazma</div>
+            <div class="svc" data-pay-svc="Mobil aloqa"><div class="ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></div>Mobil</div>
+            <div class="svc" data-pay-svc="Kommunal (Elektr/Gaz)"><div class="ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9z"/></svg></div>Kommunal</div>
+            <div class="svc" data-pay-svc="Internet & TV"><div class="ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18"/></svg></div>Internet</div>
+            <div class="svc" data-pay-svc="Davlat xizmatlari"><div class="ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M6 21V9l6-5 6 5v12"/></svg></div>Davlat</div>
+            <div class="svc" data-pay-svc="Transport / Metro"><div class="ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="14" rx="3"/><path d="M8 21l2-4m6 4l-2-4"/></svg></div>Transport</div>
+            <div class="svc" data-go-tab="history"><div class="ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>Tarix</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div style="font-weight:800; font-size:13px; margin-bottom:6px;">Demo kontaktlar (1 bosishda karta/raqam)</div>
+          <div class="chip-row" id="quick-users"></div>
+        </div>
+      </div>
+
+      <!-- 2. ISHLASH -->
+      <div id="t-work" class="tab-pane">
+        <div>
+          <h3 style="font-size:17px;">Online Taxi Dispatch (Real Xarita)</h3>
+          <p class="muted">Marshrutni tanlang → mijoz bilan bog‘laning → taxi tasdiqlasin → kartaga pul oling.</p>
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <select id="sel-route">
+            <option value="chorsu-qoyliq">Chorsu → Qo‘yliq (14 km • 12 000 so‘m)</option>
+            <option value="chirchiq-toshkent">Chirchiq → Toshkent (38 km • 22 000 so‘m)</option>
+            <option value="bekobod-toshkent">Bekobod → Toshkent (142 km • 40 000 so‘m)</option>
+          </select>
+        </div>
+        <div id="map"></div>
+        <div class="stepper">
+          <div id="st-1" class="step active">1. Mijoz</div>
+          <div id="st-2" class="step">2. Taxi chat</div>
+          <div id="st-3" class="step">3. To‘lov</div>
+        </div>
+        <div class="chat-box" id="chat-box">
+          <div class="msg sys">Buyurtma kutilyapti. 1-bosqichni bosing.</div>
+        </div>
+        <div class="grid-2">
+          <button class="btn btn-dark" id="btn-step1">1. Mijozni ulash</button>
+          <button class="btn btn-dark" id="btn-step2" disabled>2. Taxi gaplashtirish</button>
+        </div>
+        <button class="btn" id="btn-earn" disabled>3. Yakunlash va pul olish (+<span id="lbl-pay">12 000</span>)</button>
+      </div>
+
+      <!-- 3. O'TKAZMA -->
+      <div id="t-transfer" class="tab-pane">
+        <div>
+          <h3 style="font-size:17px;">P2P O‘tkazma</h3>
+          <p class="muted">Karta raqami (16 ta) yoki telefon raqam (9 ta) kiriting — egasi avtomatik aniqlanadi.</p>
+        </div>
+
+        <div class="panel">
+          <div class="mode-tabs">
+            <button class="mode-btn active" data-mode="card">Karta raqamiga</button>
+            <button class="mode-btn" data-mode="phone">Telefon raqamiga</button>
+          </div>
+
+          <div class="prov-grid">
+            <button class="prov-btn active" data-prov="xazna" data-fee="0">XaznaDemo<br/>0%</button>
+            <button class="prov-btn" data-prov="pay" data-fee="0.5">PayDemo<br/>0.5%</button>
+            <button class="prov-btn" data-prov="click" data-fee="1">ClickDemo<br/>1.0%</button>
+          </div>
+
+          <div class="field">
+            <label>Qaysi kartangizdan yuboramiz?</label>
+            <select id="tr-from-card"></select>
+          </div>
+
+          <div class="field">
+            <label id="lbl-target">Qabul qiluvchi karta raqami (16 ta raqam)</label>
+            <input id="tr-target" type="text" placeholder="8600770055667766" value="8600770055667766" />
+          </div>
+
+          <div id="lookup-box" class="lookup-box">Tekshirilmoqda...</div>
+
+          <div class="chip-row" id="tr-chips"></div>
+
+          <div class="field">
+            <label>Summa (so‘m)</label>
+            <input id="tr-amt" type="number" value="10000" />
+          </div>
+          <div class="field">
+            <label>Izoh</label>
+            <input id="tr-note" type="text" placeholder="Masalan: Taxi uchun" />
+          </div>
+          <div class="row muted" style="margin-bottom:10px;">
+            <span>Komissiya: <b id="lbl-fee" style="color:var(--text);">0 so‘m</b></span>
+            <span>Jami: <b id="lbl-total" style="color:var(--gold);">10 000 so‘m</b></span>
+          </div>
+          <button class="btn" id="btn-transfer">O‘tkazish</button>
+        </div>
+      </div>
+
+      <!-- 4. TARIX -->
+      <div id="t-history" class="tab-pane">
+        <div class="row">
+          <h3 style="font-size:17px;">Tranzaksiyalar</h3>
+          <button class="btn-dark" style="padding:6px 10px; border-radius:9px; font-size:11px; cursor:pointer;" id="btn-refresh">Yangilash</button>
+        </div>
+        <div class="chip-row">
+          <button class="chip active" data-filter="all">Barchasi</button>
+          <button class="chip" data-filter="in">Kirim</button>
+          <button class="chip" data-filter="out">Chiqim</button>
+        </div>
+        <div id="tx-list"></div>
+      </div>
+
+      <nav class="nav">
+        <button class="active" data-tab="home">Asosiy</button>
+        <button data-tab="work">Ishlash</button>
+        <button data-tab="transfer">O‘tkazma</button>
+        <button data-tab="history">Tarix</button>
+      </nav>
+    </section>
+
+    <!-- CREATE CARD MODAL -->
+    <div id="card-modal" class="modal-bg">
+      <div class="modal">
+        <h3>Yangi demo karta ochish</h3>
+        <div class="field">
+          <label>Karta turi</label>
+          <select id="nc-type">
+            <option value="Xazna Demo">Xazna Demo (8600)</option>
+            <option value="Humo Demo">Humo Demo (9860)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Karta raqami (ixtiyoriy, 16 raqam — bo‘sh qoldirsangiz avtomatik)</label>
+          <input id="nc-pan" type="text" placeholder="8600123456789012" />
+        </div>
+        <button class="btn" id="btn-create-card">Karta yaratish (0 so‘m)</button>
+        <button class="btn btn-dark" id="btn-close-card">Bekor qilish</button>
+      </div>
+    </div>
+
+    <!-- PAYMENT MODAL -->
+    <div id="pay-modal" class="modal-bg">
+      <div class="modal">
+        <h3 id="pm-title">Xizmat to‘lovi</h3>
+        <div class="field">
+          <label>Karta</label>
+          <select id="pm-card"></select>
+        </div>
+        <div class="field">
+          <label>Hisob / Raqam</label>
+          <input id="pm-acc" type="text" placeholder="990832696 yoki shaxsiy hisob" />
+        </div>
+        <div class="field">
+          <label>Summa (so‘m)</label>
+          <input id="pm-amt" type="number" value="5000" />
+        </div>
+        <button class="btn" id="btn-pm-send">To‘lash</button>
+        <button class="btn btn-dark" id="btn-pm-close">Bekor qilish</button>
+      </div>
+    </div>
+
+    <!-- RECEIPT MODAL -->
+    <div id="rc-modal" class="modal-bg">
+      <div class="modal">
+        <div class="row"><span class="pill" id="rc-cat">Chek</span><span class="muted" id="rc-id"></span></div>
+        <div style="font-size:24px; font-weight:900; color:var(--gold);" id="rc-amt"></div>
+        <div style="font-weight:800;" id="rc-title"></div>
+        <div class="muted" id="rc-meta"></div>
+        <div class="row muted"><span>Provayder</span><b id="rc-prov" style="color:var(--text);"></b></div>
+        <div class="row muted"><span>Sana</span><b id="rc-time" style="color:var(--text);"></b></div>
+        <button class="btn" id="btn-rc-close">Yopish</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
